@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QL Văn bản - Hệ thống quản lý văn bản đơn vị</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<?!= include('style'); ?>
+
+<style>
+  body.sidebar-collapsed .sidebar{
+    width:72px !important;
+    min-width:72px !important;
+    max-width:72px !important;
+    overflow:hidden !important;
+  }
+  body.sidebar-collapsed .sidebar .search-box,
+  body.sidebar-collapsed .sidebar .sidebar-footer,
+  body.sidebar-collapsed .sidebar .nav-item .nav-label{
+    display:none !important;
+  }
+  body.sidebar-collapsed .sidebar .nav-item{
+    justify-content:center !important;
+    padding-left:0 !important;
+    padding-right:0 !important;
+    gap:0 !important;
+    font-size:0 !important;
+    white-space:nowrap !important;
+  }
+  body.sidebar-collapsed .sidebar .nav-item .nav-icon{
+    font-size:20px !important;
+    margin-right:0 !important;
+  }
+  body.sidebar-collapsed .sidebar-toggle-btn .btn-text{
+    display:none !important;
+  }
+  body.sidebar-collapsed .sidebar-toggle-btn{
+    justify-content:center !important;
+  }
+</style>
+
+<style>
+  .modal-overlay .modal{
+    width:min(95vw, 900px) !important;
+    max-width:95vw !important;
+  }
+  #modal-editDM .modal,
+  #modal-editCanBo .modal,
+  #modal-editCV .modal,
+  #modal-editNguoiDung .modal,
+  #modal-addCanBo .modal,
+  #modal-addNguoiDung .modal,
+  #modal-addDVN .modal,
+  #modal-importDoiTac .modal,
+  #modal-importCongViec .modal,
+  #modal-importCQBH .modal,
+  #modal-importDVN .modal{
+    width:min(92vw, 760px) !important;
+    max-width:92vw !important;
+  }
+  .modal-body, .modal-body *{ box-sizing:border-box; }
+  .modal-body{ overflow-x:hidden !important; }
+  .modal .table-wrap{ overflow-x:hidden; }
+  .modal table{ width:100%; table-layout:fixed; }
+  .modal td, .modal th{ word-break:break-word; white-space:normal; }
+
+  body.sidebar-collapsed .layout{
+    grid-template-columns:72px minmax(0,1fr) !important;
+  }
+  body.sidebar-collapsed .main{
+    width:calc(100vw - 72px) !important;
+    max-width:calc(100vw - 72px) !important;
+    min-width:0 !important;
+    flex:1 1 calc(100vw - 72px) !important;
+  }
+  #page-vbden .stats-row.vbden-mini-stats{
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:8px !important;
+    margin-bottom:12px !important;
+  }
+  #page-vbden .stats-row.vbden-mini-stats .stat-card{
+    padding:10px 12px !important;
+    min-height:74px;
+  }
+  #page-vbden .stats-row.vbden-mini-stats .stat-icon{
+    width:34px;height:34px;font-size:16px;
+  }
+  #page-vbden .stats-row.vbden-mini-stats .stat-val{
+    font-size:19px;line-height:1.1;
+  }
+  #page-vbden .stats-row.vbden-mini-stats .stat-label{
+    font-size:11px;
+  }
+  .cv-group-toolbar{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:center;
+    margin:10px 0 14px;
+    padding:10px 12px;
+    border:1px solid var(--gray-200);
+    border-radius:12px;
+    background:#fff;
+  }
+  .cv-group-toolbar > span{
+    font-size:12px;
+    font-weight:700;
+    color:var(--gray-600);
+  }
+  .cv-group-toolbar label{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:12px;
+    color:var(--gray-700);
+    background:var(--gray-50);
+    border:1px solid var(--gray-200);
+    border-radius:999px;
+    padding:6px 10px;
+    cursor:pointer;
+    user-select:none;
+  }
+  .cv-group-toolbar input{ margin:0; }
+  .vbden-link-box{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+    padding:8px 10px;
+    border:1px solid var(--gray-200);
+    border-radius:10px;
+    background:var(--gray-50);
+    font-size:12px;
+  }
+  .vbden-link-box a{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    text-decoration:none;
+    font-weight:700;
+  }
+  .vbden-link-muted{
+    color:var(--gray-500);
+    font-size:11px;
+  }
+
+  .vbden-filter-row{
+    display:flex;
+    gap:10px;
+    flex-wrap:nowrap;
+    align-items:end;
+  }
+  .vbden-filter-row .filter-group:first-child{ flex:1 1 360px; min-width:260px; }
+  .vbden-filter-row .filter-group:nth-child(2){ flex:0 0 180px; min-width:180px; }
+  .vbden-filter-row .filter-group:nth-child(3){ flex:0 0 210px; min-width:180px; max-width:240px; }
+
+  .cv-filter-row{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:end;
+  }
+  .cv-filter-row .filter-group{ min-width:170px; }
+  .cv-field-manual{
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+  .cv-field-manual input{
+    flex:1 1 auto;
+  }
+
+  .cv-display-select{
+    min-width:120px;
+  }
+
+  #cv-group-toolbar{
+    display:none !important;
+  }
+
+  #table-cb{
+    table-layout:fixed;
+  }
+  #table-cb thead th{
+    position:relative;
+  }
+  #table-cb thead th .cb-col-resizer{
+    position:absolute;
+    top:0;
+    right:-3px;
+    width:8px;
+    height:100%;
+    cursor:col-resize;
+    user-select:none;
+    touch-action:none;
+  }
+  #table-cb thead th .cb-col-resizer:hover,
+  body.is-resizing-cols #table-cb thead th .cb-col-resizer{
+    background:rgba(26,107,150,.14);
+  }
+
+</style>
+
+</head>
+<body>
+
+<!-- ════ LOGIN SCREEN ════ -->
+<div class="login-screen active" id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-icon">📄</div>
+      <div>
+        <div class="login-logo-text">QL Văn bản</div>
+        <div class="login-logo-sub">Hệ thống quản lý văn bản đơn vị hành chính</div>
+      </div>
+    </div>
+    <div class="login-title">Đăng nhập hệ thống</div>
+    <div class="login-sub">Vui lòng nhập thông tin tài khoản để tiếp tục</div>
+    <div class="login-err" id="loginErr">❌ Tài khoản hoặc mật khẩu không đúng!</div>
+    <div class="login-form">
+      <div class="form-group">
+        <label>Tài khoản</label>
+        <input type="text" id="loginUser" placeholder="Nhập tài khoản..." autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label>Mật khẩu</label>
+        <input type="password" id="loginPass" placeholder="Nhập mật khẩu..." autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="btn-login" onclick="doLogin()">🔐 Đăng nhập</button>
+    </div>
+    <div class="login-hint">
+      <strong>Tài khoản demo:</strong>
+      Admin: <b>admin</b> / <b>admin123</b> &nbsp;|&nbsp; <b>thanhhuy</b> / <b>123</b> &nbsp;|&nbsp;
+      Cán bộ: <b>binh.tt</b> / <b>123456</b>
+    </div>
+  </div>
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">📄</div>
+    <div>
+      <span>QL Văn bản</span>
+      <span class="logo-sub">Đến · Công việc</span>
+    </div>
+  </div>
+  <button class="btn btn-secondary btn-sm sidebar-toggle-btn" onclick="toggleSidebar()" id="sidebarToggleBtn" style="margin-left:10px;">
+    <span class="btn-icon">☰</span><span class="btn-text">Thu gọn</span>
+  </button>
+  <div class="spacer"></div>
+  <div id="topActionBtns" style="display:none;gap:8px;align-items:center;">
+    <button class="btn btn-primary btn-sm" onclick="openModal('addVBDen')">➕ Thêm VB đến</button>
+    <button class="btn btn-secondary btn-sm" onclick="openModal('addCongViec')">✅ Thêm công việc</button>
+    <button class="btn btn-secondary btn-sm" onclick="openModal('uploadDrive')">☁️ Upload Drive</button>
+  </div>
+  <div class="user-chip" id="userChip">
+    <div class="avatar">NV</div>
+    <div>
+      <div class="user-name">Nguyễn Văn An</div>
+      <div class="user-role">Admin</div>
+    </div>
+  </div>
+  <button class="btn-logout" onclick="openAdminProfile()">⚙️ Tài khoản</button>
+  <button class="btn-logout" onclick="doLogout()">↩ Đăng xuất</button>
+</div>
+
+<!-- SIDEBAR -->
+<div class="layout">
+<nav class="sidebar" id="sidebar">
+  <div class="search-box" style="position:relative;">
+    <input type="text" placeholder="Tra cứu nhanh theo mã..." id="globalSearch" oninput="handleGlobalSearch(this.value)" autocomplete="off" onblur="setTimeout(()=>document.getElementById('searchDropdown').style.display='none',200)">
+    <div id="searchDropdown" style="display:none;position:absolute;left:14px;right:14px;top:100%;background:#fff;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.18);z-index:500;max-height:280px;overflow-y:auto;margin-top:2px;"></div>
+  </div>
+  <div class="nav-item active" onclick="navigate('overview',this)" data-roles="Admin,Cán bộ,Xem báo cáo"><span class="nav-icon">📊</span> Tổng quan</div>
+  <div class="nav-item" onclick="navigate('vbden',this)" data-roles="Admin,Cán bộ"><span class="nav-icon">📥</span> Văn bản đến</div>
+  <div class="nav-item" onclick="navigate('congviec',this)" data-roles="Admin,Cán bộ"><span class="nav-icon">✅</span> Quản lý công việc</div>
+  <div class="nav-item" onclick="navigate('canbo',this)" data-roles="Admin,Cán bộ"><span class="nav-icon">🤝</span> Đối tác</div>
+  <div class="nav-item" onclick="navigate('danhmuc',this)" data-roles="Admin"><span class="nav-icon">🗂️</span> <span class="nav-label">Đơn vị</span></div>
+  <div class="nav-item" onclick="navigate('bctonghop',this)" data-roles="Admin,Xem báo cáo"><span class="nav-icon">📋</span> Báo cáo tổng hợp</div>
+  <div class="nav-item" onclick="navigate('nguoidung',this)" data-roles="Admin"><span class="nav-icon">👥</span> Người dùng</div>
+  <div class="sidebar-footer">
+    <div class="admin-chip">
+      <div class="av2">🛡️</div>
+      <div><div style="color:#fff;font-size:13px;font-weight:600;">Admin</div><div style="font-size:11px;">Nguyễn Văn An</div></div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+
+<!-- ════ TỔNG QUAN ════ -->
+<div class="page active" id="page-overview">
+  <div class="page-header">
+    <h1>Tổng quan hệ thống</h1>
+    <p>Theo dõi điều hành văn bản đến, đơn vị, công việc và đối tác.</p>
+  </div>
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-icon blue">📥</div><div><div class="stat-val" id="ov-vbden">0</div><div class="stat-label">Văn bản đến</div></div></div>
+    <div class="stat-card"><div class="stat-icon teal">🏢</div><div><div class="stat-val" id="ov-dv">0</div><div class="stat-label">Đơn vị</div></div></div>
+    <div class="stat-card"><div class="stat-icon warn">✅</div><div><div class="stat-val" id="ov-cv">0</div><div class="stat-label">Công việc</div></div></div>
+    <div class="stat-card"><div class="stat-icon success">🤝</div><div><div class="stat-val" id="ov-cb">0</div><div class="stat-label">Đối tác</div></div></div>
+  </div>
+  <div class="overview-grid">
+    <div class="card">
+      <div class="card-title">10 văn bản đến mới nhất</div>
+      <div class="table-wrap">
+        <table id="ov-table-vbden">
+          <thead><tr><th>STT</th><th>Số/Ký hiệu</th><th>Trích yếu</th><th>Tình trạng xử lý</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Công việc gần đây</div>
+      <div class="table-wrap">
+        <table id="ov-table-cv">
+          <thead><tr><th>Mã</th><th>Tiêu đề</th><th>Người thực hiện</th><th>Trạng thái</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ VĂN BẢN ĐẾN ════ -->
+<div class="page" id="page-vbden">
+  <div class="page-header">
+    <h1>Văn bản đến</h1>
+    <p>Tiếp nhận, phân công xử lý, theo dõi hạn và liên kết công việc.</p>
+  </div>
+  <div class="action-bar">
+    <button class="btn btn-primary" onclick="openModal('addVBDen')">➕ Thêm văn bản đến</button>
+    <button class="btn btn-secondary" onclick="exportExcel('vbden')">📊 Xuất Excel</button>
+    <button class="btn btn-secondary" onclick="window.print()">🖨️ In</button>
+    <button class="btn btn-danger" id="bulk-del-vbden" style="display:none;" onclick="bulkDelete('vbden')">🗑 Xóa đã chọn (<span id="bulk-count-vbden">0</span>)</button>
+  </div>
+  <div class="card card-body">
+    <div class="filter-row vbden-filter-row">
+      <div class="filter-group">
+        <label>Tìm kiếm</label>
+        <div class="search-wrap"><span class="si">🔍</span><input type="text" placeholder="Tìm theo mã, số/ký hiệu, trích yếu..." id="search-vbden" oninput="renderVBDen()"></div>
+      </div>
+      <div class="filter-group">
+        <label>Tình trạng hạn</label>
+        <select id="filter-vbden-han" onchange="renderVBDen()">
+          <option value="">Tất cả</option>
+          <option value="Đúng hạn">Đúng hạn</option>
+          <option value="Sắp hết hạn">Sắp hết hạn</option>
+          <option value="Quá hạn">Quá hạn</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Đơn vị</label>
+        <select id="filter-vbden-cqbh" onchange="renderVBDen()">
+          <option value="">Tất cả</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="table-vbden">
+        <thead><tr><th style="width:36px;"><input type="checkbox" id="chk-all-vbden" onchange="toggleSelectAll('vbden',this.checked)" title="Chọn tất cả"></th><th>STT</th><th>Số hiệu</th><th>Ngày đến</th><th>Ngày ký</th><th>Đơn vị ban hành</th><th style="min-width:180px;">Nội dung (trích yếu)</th><th>Người gửi</th><th>Hạn xử lý</th><th style="min-width:160px;">Tình trạng xử lý</th><th>Thao tác</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pag-vbden"></div>
+  </div>
+</div>
+
+<!-- ════ CÔNG VIỆC ════ -->
+<div class="page" id="page-congviec">
+  <div class="page-header">
+    <h1>Quản lý công việc</h1>
+    <p>Giao việc, theo dõi tiến độ và báo cáo hoàn thành.</p>
+  </div>
+  <div class="action-bar">
+    <button class="btn btn-primary" onclick="openModal('addCongViec')">➕ Thêm công việc</button>
+    <button class="btn btn-secondary" onclick="openImportCongViec()">📥 Import Excel</button>
+    <button class="btn btn-secondary" onclick="exportExcel('cv')">📊 Xuất Excel</button>
+    <button class="btn btn-danger" id="bulk-del-cv" style="display:none;" onclick="bulkDelete('cv')">🗑 Xóa đã chọn (<span id="bulk-count-cv">0</span>)</button>
+  </div>
+  <div class="card card-body">
+    <div class="filter-row cv-filter-row">
+      <div class="filter-group">
+        <label>Tìm kiếm</label>
+        <div class="search-wrap"><span class="si">🔍</span><input type="text" placeholder="Tìm theo mã, đầu việc..." id="search-cv" oninput="renderCV()"></div>
+      </div>
+      <div class="filter-group">
+        <label>Lĩnh vực</label>
+        <select id="filter-cv-lv" onchange="renderCV()"><option value="">Tất cả lĩnh vực</option></select>
+      </div>
+      <div class="filter-group">
+        <label>Trạng thái</label>
+        <select id="filter-cv-tt" onchange="renderCV()">
+          <option value="">Tất cả</option>
+          <option value="Chưa bắt đầu">Chưa bắt đầu</option>
+          <option value="Đang thực hiện">Đang thực hiện</option>
+          <option value="Hoàn thành">Hoàn thành</option>
+          <option value="Quá hạn">Quá hạn</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Hiển thị bản ghi</label>
+        <select id="cv-pagesize" class="cv-display-select" onchange="setCVPageSize(this.value)">
+          <option value="10">10</option>
+          <option value="20">20</option>
+          <option value="30">30</option>
+          <option value="50">50</option>
+          <option value="all">Tất cả</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="table-cv">
+        <thead><tr><th style="width:36px;"><input type="checkbox" id="chk-all-cv" onchange="toggleSelectAll('cv',this.checked)" title="Chọn tất cả"></th><th>STT</th><th>Lĩnh vực</th><th>Đầu việc</th><th>Đối tác liên hệ</th><th style="min-width:260px;">Đơn vị</th><th>Tên chương trình</th><th>CV đã hoàn thành</th><th>CV cần thực hiện</th><th>Các văn bản đã có</th><th>Ngày đến hạn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pag-cv"></div>
+  </div>
+</div>
+
+<!-- ════ ĐỐI TÁC ════ -->
+<div class="page" id="page-canbo">
+  <div class="page-header">
+    <h1>Đối tác</h1>
+    <p>Thông tin đối tác, loại hình đơn vị và đầu mối liên hệ.</p>
+  </div>
+  <div class="action-bar">
+    <button class="btn btn-primary" onclick="openModal('addCanBo')">➕ Thêm đối tác</button>
+    <button class="btn btn-secondary" onclick="openImportDoiTac()">📥 Import Excel</button>
+    <button class="btn btn-secondary" onclick="exportExcel('canbo')">📊 Xuất Excel</button>
+    <button class="btn btn-danger" onclick="deleteAllDoiTac()">🧹 Xóa tất cả</button>
+    <button class="btn btn-danger" id="bulk-del-cb" style="display:none;" onclick="bulkDelete('cb')">🗑 Xóa đã chọn (<span id="bulk-count-cb">0</span>)</button>
+  </div>
+  <div class="card card-body">
+    <div class="filter-row">
+      <div class="filter-group">
+        <label>Tìm kiếm</label>
+        <div class="search-wrap"><span class="si">🔍</span><input type="text" placeholder="Tìm theo họ tên, chức vụ..." id="search-cb" oninput="renderCanBo()"></div>
+      </div>
+      <div class="filter-group">
+        <label>Tên đơn vị</label>
+        <select id="filter-cb-dv" onchange="renderCanBo()"><option value="">Tất cả đơn vị</option></select>
+      </div>
+      <div class="filter-group">
+        <label>Loại hình ĐV</label>
+        <select id="filter-cb-loai" onchange="renderCanBo()"><option value="">Tất cả</option></select>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="table-cb" class="cb-resizable-table">
+        <thead><tr><th style="width:36px;"></th><th>STT</th><th>Loại hình ĐV</th><th>Họ tên</th><th>Chức vụ</th><th style="min-width:120px;">SĐT</th><th style="min-width:180px;">Email</th><th>Tên đơn vị</th><th>Địa chỉ</th><th>Thao tác</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pag-cb"></div>
+  </div>
+</div>
+
+<!-- ════ NGƯỜI DÙNG ════ -->
+<div class="page" id="page-nguoidung">
+  <div class="page-header">
+    <h1>Quản lý người dùng</h1>
+    <p>Tài khoản, phân quyền và lịch sử truy cập hệ thống.</p>
+  </div>
+  <div class="action-bar">
+    <button class="btn btn-primary" onclick="openModal('addNguoiDung')">➕ Thêm người dùng</button>
+  </div>
+  <div class="card card-body">
+    <div class="table-wrap">
+      <table id="table-nd">
+        <thead><tr><th>Tài khoản</th><th>Họ tên</th><th>Mật khẩu</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pag-nd"></div>
+  </div>
+</div>
+
+
+<!-- ════ DANH MỤC ════ -->
+<div class="page" id="page-danhmuc">
+  <div class="page-header">
+    <h1>Đơn vị</h1>
+    <p>Quản lý danh sách đơn vị, loại hình đơn vị và thông tin liên kết.</p>
+  </div>
+
+  <div class="action-bar" style="justify-content:space-between;gap:10px;flex-wrap:wrap;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button class="btn btn-primary btn-sm" onclick="openUnitModal('cqbh')">➕ Thêm đơn vị</button>
+      <button class="btn btn-secondary btn-sm" onclick="openImportUnitCQBH()">📥 Import Excel</button>
+      <button class="btn btn-danger btn-sm" id="bulk-del-unit" style="display:none;" onclick="bulkDelete('unit')">🗑 Xóa đã chọn (<span id="bulk-count-unit">0</span>)</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteAllUnits()">🧹 Xóa tất cả</button>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <label style="font-size:12px;color:var(--gray-600);font-weight:600;">Hiển thị</label>
+      <select id="dm-cqbh-pagesize" onchange="setUnitPageSize(this.value)" style="min-width:92px;">
+        <option value="10">10 dòng</option>
+        <option value="20">20 dòng</option>
+        <option value="50">50 dòng</option>
+        <option value="all">Tất cả</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="dmtab-cqbh" class="dmtab-content card">
+    <div class="card-title">Đơn vị <span id="dm-cqbh-count"></span></div>
+    <div class="card-body" style="padding-top:10px;">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:end;">
+        <div class="filter-group" style="min-width:180px;"><label>Tìm kiếm</label><input id="dm-cqbh-search" placeholder="Tìm theo tên, địa chỉ..." oninput="renderDanhMucPaged('cqbh')"></div>
+        <div class="filter-group" style="min-width:170px;"><label>Địa phương</label><input id="dm-cqbh-diaphuong" placeholder="Lọc theo địa phương" oninput="renderDanhMucPaged('cqbh')"></div>
+        <div class="filter-group" style="min-width:170px;"><label>Loại hình ĐV</label><select id="dm-cqbh-loaihinh" onchange="renderDanhMucPaged('cqbh')"><option value="">Tất cả</option></select></div>
+        <div class="filter-group" style="min-width:170px;"><label>Sáp nhập</label><select id="dm-cqbh-stage" onchange="renderDanhMucPaged('cqbh')"><option value="">Tất cả</option><option value="sau">Sau sáp nhập</option><option value="truoc">Cũ - Trước sáp nhập</option></select></div>
+      </div>
+      <div class="table-wrap">
+        <table id="table-cqbh">
+          <thead><tr><th style="width:36px;"><input type="checkbox" id="chk-all-unit" onchange="toggleSelectAll('unit',this.checked)" title="Chọn tất cả"></th><th>STT</th><th>Tên đơn vị</th><th>Loại hình ĐV</th><th>Địa chỉ</th><th>Địa phương</th><th>Trước/Sau sáp nhập</th><th>Thao tác</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="pag-cqbh"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ BÁO CÁO ════ -->
+<div class="page" id="page-baocao">
+  <div class="page-header">
+    <h1>Báo cáo & Biểu đồ</h1>
+    <p>Thống kê văn bản đến, đi và công việc theo thời gian và trạng thái.</p>
+  </div>
+  <div class="filter-row" style="margin-bottom:20px;">
+    <div class="filter-group">
+      <label>Từ ngày</label>
+      <input type="text" inputmode="numeric" placeholder="dd/mm/yyyy" id="bc-tungay" value="01/01/2026" onchange="renderBaoCao()">
+    </div>
+    <div class="filter-group">
+      <label>Đến ngày</label>
+      <input type="text" inputmode="numeric" placeholder="dd/mm/yyyy" id="bc-denngay" value="31/12/2026" onchange="renderBaoCao()">
+    </div>
+    <div class="filter-group">
+      <label>Đơn vị</label>
+      <select id="bc-dv"><option value="">Tất cả đơn vị</option></select>
+    </div>
+    <div class="filter-group">
+      <label>Cán bộ</label>
+      <select id="bc-cb"><option value="">Tất cả cán bộ</option></select>
+    </div>
+    <div class="filter-group">
+      <label>&nbsp;</label>
+      <button class="btn btn-primary" onclick="renderBaoCao()">🔄 Cập nhật</button>
+    </div>
+    <div class="filter-group">
+      <label>&nbsp;</label>
+      <button class="btn btn-secondary" onclick="exportExcel('baocao')">📊 Xuất Excel</button>
+    </div>
+    <div class="filter-group">
+      <label>&nbsp;</label>
+      <button class="btn btn-secondary" onclick="window.print()">🖨️ In báo cáo</button>
+    </div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-icon blue">📥</div><div><div class="stat-val" id="bc-vbden">0</div><div class="stat-label">Văn bản đến</div></div></div>
+    <div class="stat-card"><div class="stat-icon teal">📤</div><div><div class="stat-val" id="bc-vbdi">0</div><div class="stat-label">Văn bản đi</div></div></div>
+    <div class="stat-card"><div class="stat-icon warn">✅</div><div><div class="stat-val" id="bc-cv">0</div><div class="stat-label">Công việc trong kỳ</div></div></div>
+    <div class="stat-card"><div class="stat-icon danger" style="background:var(--danger-light)">🚨</div><div><div class="stat-val" id="bc-quahan">0</div><div class="stat-label">Công việc quá hạn</div></div></div>
+  </div>
+  <div class="overview-grid">
+    <div class="card"><div class="card-title">VB đi theo tháng</div><div class="chart-container"><canvas id="chart-vbdi" height="200"></canvas></div></div>
+    <div class="card"><div class="card-title">Công việc theo tháng</div><div class="chart-container"><canvas id="chart-cv-month" height="200"></canvas></div></div>
+    <div class="card"><div class="card-title">VB đến theo trạng thái</div><div class="chart-container"><canvas id="chart-vbden-tt" height="200"></canvas></div></div>
+    <div class="card"><div class="card-title">Công việc theo trạng thái</div><div class="chart-container"><canvas id="chart-cv-tt" height="200"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ════ BÁO CÁO TỔNG HỢP CÔNG VIỆC ════ -->
+<div class="page" id="page-bctonghop">
+  <div class="page-header">
+    <h1>Báo cáo tổng hợp công việc</h1>
+    <p>Bảng tổng hợp tiến độ các chương trình phối hợp theo lĩnh vực và đơn vị.</p>
+  </div>
+  <div class="action-bar">
+    <div class="filter-group">
+      <label>Lĩnh vực</label>
+      <select id="bct-linhvuc" onchange="renderBCTongHop()">
+        <option value="">Tất cả lĩnh vực</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Đơn vị</label>
+      <select id="bct-donvi" onchange="renderBCTongHop()">
+        <option value="">Tất cả đơn vị</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Trạng thái</label>
+      <select id="bct-trangthai" onchange="renderBCTongHop()">
+        <option value="">Tất cả</option>
+        <option>Chưa bắt đầu</option>
+        <option>Đang thực hiện</option>
+        <option>Hoàn thành</option>
+        <option>Quá hạn</option>
+      </select>
+    </div>
+    <div class="filter-group" style="justify-content:flex-end;margin-left:auto;">
+      <label>&nbsp;</label>
+      <button class="btn btn-primary" onclick="exportExcel('bctonghop')">📊 Xuất Excel</button>
+    </div>
+    <div class="filter-group">
+      <label>&nbsp;</label>
+      <button class="btn btn-secondary" onclick="window.print()">🖨️ In báo cáo</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="table-wrap">
+      <table id="table-bctonghop" style="min-width:900px;">
+        <thead>
+          <tr>
+            <th style="width:48px;text-align:center;">STT</th>
+            <th style="min-width:130px;text-align:center;">LĨNH VỰC</th>
+            <th style="min-width:150px;">ĐƠN VỊ</th>
+            <th style="min-width:180px;">TÊN CHƯƠNG TRÌNH PHỐI HỢP</th>
+            <th style="min-width:220px;">CÔNG VIỆC ĐÃ HOÀN THÀNH</th>
+            
+            <th style="min-width:220px;">CÔNG VIỆC CẦN THỰC HIỆN</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-bctonghop"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pag-bctonghop"></div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- ════ MODALS ════ -->
+<!-- Add VB Đến -->
+<div class="modal-overlay" id="modal-addVBDen">
+  <div class="modal">
+    <div class="modal-header"><h3>📥 Thêm Văn bản đến</h3><button class="modal-close" onclick="closeModal('addVBDen')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Số/Ký hiệu *</label><input id="vbden-soky" placeholder="VD: 123/UBND-VP"></div>
+        <div class="form-group"><label>Ngày đến *</label><input id="vbden-ngay" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
+        <div class="form-group"><label>Ngày ký</label><input id="vbden-ngayky" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
+        <div class="form-group"><label>Đơn vị</label><select id="vbden-cqbh-sel"></select></div>
+        <div class="form-group"><label>Người gửi</label><input id="vbden-nguoigui" placeholder="VD: Nguyễn Văn A"></div>
+        <div class="form-group"><label>Lĩnh vực</label><select id="vbden-linhvuc"></select></div>
+        <div class="form-group full"><label>Trích yếu *</label><textarea id="vbden-trichyeu" placeholder="Nội dung trích yếu văn bản..."></textarea></div>
+        <div class="form-group"><label>Hạn xử lý</label><input id="vbden-han" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
+        <div class="form-group full">
+          <label>📎 Đính kèm file (PDF/Word)</label>
+          <input type="file" id="vbden-file" accept=".pdf,.doc,.docx" multiple style="padding:6px;border:1px dashed var(--gray-300);border-radius:8px;background:#fafafa;" onchange="previewVBDenFiles(this,'vbden-file-link-preview')">
+        </div>
+        <div class="form-group full">
+          <label>Link (rút gọn)</label>
+          <div id="vbden-file-link-preview" class="vbden-link-box"><span class="vbden-link-muted">Chưa có tệp đính kèm</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('addVBDen')">Hủy</button>
+      <button class="btn btn-primary" onclick="saveVBDen()">💾 Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add VB Đi -->
+<div class="modal-overlay" id="modal-addVBDi">
+  <div class="modal">
+    <div class="modal-header"><h3>📤 Thêm Văn bản đi</h3><button class="modal-close" onclick="closeModal('addVBDi')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Số/Ký hiệu *</label><input id="vbdi-soky" placeholder="VD: 19/TTr-UBND"></div>
+        <div class="form-group"><label>Ngày soạn *</label><input id="vbdi-ngay" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
+        <div class="form-group full"><label>Trích yếu *</label><textarea id="vbdi-trichyeu" placeholder="Nội dung trích yếu văn bản..."></textarea></div>
+        <div class="form-group"><label>Người ký</label><select id="vbdi-nguoiky"></select></div>
+        <div class="form-group"><label>Trạng thái</label>
+          <select id="vbdi-trangthai">
+            <option>Dự thảo</option><option>Chờ góp ý</option><option>Chờ ký</option><option>Đã ký</option><option>Đã phát hành</option><option>Đã gửi</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Hạn phát hành</label><input id="vbdi-han" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
+        <div class="form-group"><label>VB đến liên quan</label><select id="vbdi-vbden-lq"><option value="">-- Không có --</option></select></div>
+        <div class="form-group full">
+          <label>📎 Đính kèm file (PDF/Word)</label>
+          <input type="file" id="vbdi-file" accept=".pdf,.doc,.docx" multiple style="padding:6px;border:1px dashed var(--gray-300);border-radius:8px;background:#fafafa;">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('addVBDi')">Hủy</button>
+      <button class="btn btn-primary" onclick="saveVBDi()">💾 Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Công việc -->
+<div class="modal-overlay" id="modal-addCongViec">
+  <div class="modal" style="width:700px">
+    <div class="modal-header"><h3>✅ Thêm Công việc</h3><button class="modal-close" onclick="closeModal('addCongViec')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group full"><label>Đầu việc *</label><input id="cv-tieude" placeholder="Đầu việc công việc..."></div>
+        <div class="form-group full">
+          <label>Lĩnh vực</label>
+          <div class="tag-container" id="cv-linhvuc-tags"></div>
+          <div class="tag-add-row">
+            <select id="cv-linhvuc-sel"><option value="">-- Chọn lĩnh vực --</option></select>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="addCVTag('cv')">➕ Thêm</button>
+          </div>
+          <div class="tag-add-row cv-field-manual" style="margin-top:8px;">
+            <input type="text" id="cv-linhvuc-manual" placeholder="Nhập lĩnh vực mới...">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="addCVTagManual('cv')">＋ Thêm mới</button>
+          </div>
+          <input type="hidden" id="cv-linhvuc">
+        </div>
+        <div class="form-group"><label>Đối tác cần liên hệ/ Trao đổi</label><select id="cv-nth" onchange="autofillCVDonvi('cv')"></select></div>
+        <div class="form-group"><label>Đơn vị</label><select id="cv-donvi"></select></div>
+        <div class="form-group full"><label>Tên chương trình phối hợp</label><input id="cv-chuongtrinh" placeholder="Tên chương trình..."></div>
+        <div class="form-group"><label>Ngày bắt đầu</label><input id="cv-ngaybd" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
+        <div class="form-group"><label>Hạn hoàn thành *</label><input id="cv-han" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
+        <div class="form-group"><label>Trạng thái</label>
+          <select id="cv-trangthai">
+            <option>Chưa bắt đầu</option><option>Đang thực hiện</option><option>Hoàn thành</option>
+          </select>
+        </div>
+        <div class="form-group full"><label>Công việc đã hoàn thành</label><textarea id="cv-dahoanthanh" placeholder="Mô tả các công việc đã hoàn thành..."></textarea></div>
+        <div class="form-group full"><label>Công việc cần tiếp tục thực hiện</label><textarea id="cv-cantieptuc" placeholder="Mô tả các công việc cần tiếp tục..."></textarea></div>
+        <div class="form-group full"><label>Các văn bản đã có</label><textarea id="cv-vanban" placeholder="Liệt kê các văn bản liên quan..."></textarea></div>
+        <div class="form-group full"><label>Ghi chú</label><textarea id="cv-ghichu" placeholder="Ghi chú thêm..."></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('addCongViec')">Hủy</button>
+      <button class="btn btn-primary" onclick="saveCongViec()">💾 Lưu</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Import Công việc từ Excel -->
+<div class="modal-overlay" id="modal-importCongViec">
+  <div class="modal" style="width:900px;max-width:98vw;">
+    <div class="modal-header"><h3>📥 Import Công việc từ Excel</h3><button class="modal-close" onclick="closeModal('importCongViec')">✕</button></div>
+    <div class="modal-body">
+      <div style="background:var(--ocean-50);border:1px solid var(--ocean-100);border-radius:8px;padding:12px 16px;margin-bottom:14px;font-size:13px;line-height:1.5;">
+        <b>📋 Cột Excel khuyến nghị:</b>
+        <code style="margin-left:8px;">Mã số · Đầu việc* · Lĩnh vực · Người thực hiện · Đơn vị · Tên chương trình · Ngày bắt đầu · Hạn hoàn thành* · Trạng thái · CV đã hoàn thành · CV cần thực hiện · Các văn bản đã có · Ghi chú</code>
+      </div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>Chọn file Excel (.xlsx, .xls)</label>
+        <input type="file" id="import-cv-file" accept=".xlsx,.xls" onchange="handleImportCongViecFile(this)" style="padding:6px;">
+      </div>
+      <div style="margin-bottom:10px;" id="import-cv-summary"></div>
+      <div class="table-wrap" style="max-height:320px;overflow-y:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Trạng thái</th>
+              <th>Mã số</th>
+              <th>Đầu việc</th>
+              <th>Đơn vị</th>
+              <th>Hạn hoàn thành</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody id="import-cv-preview-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('importCongViec')">Hủy</button>
+      <button class="btn btn-primary" id="import-cv-confirm" style="display:none;" onclick="confirmImportCongViec()">💾 Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Đối tác -->
+<div class="modal-overlay" id="modal-addCanBo">
+  <div class="modal">
+    <div class="modal-header"><h3>🤝 Thêm Đối tác</h3><button class="modal-close" onclick="closeModal('addCanBo')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Loại hình ĐV *</label>
+          <select id="cb-loai" onchange="updateCBDonviOptions('cb-donvi','cb-loai');syncDoiTacFields('cb')">
+            <option value="">-- Chọn loại hình --</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Tên đơn vị</label><select id="cb-donvi" onchange="syncDoiTacFields('cb')"></select></div>
+        <div class="form-group full"><label>Địa chỉ</label><input id="cb-diachi" placeholder="Số nhà, đường, phường/xã..."></div>
+        <div class="form-group"><label>Họ tên *</label><input id="cb-hoten" placeholder="Nguyễn Văn A"></div>
+        <div class="form-group"><label>Chức vụ</label><input id="cb-chucvu" placeholder="Công chức Văn phòng"></div>
+        <div class="form-group"><label>SĐT</label><input id="cb-sdt" placeholder="0912345678"></div>
+        <div class="form-group full"><label>Email</label><input id="cb-email" placeholder="email@example.com"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('addCanBo')">Hủy</button>
+      <button class="btn btn-primary" onclick="saveCanBo()">💾 Lưu</button>
+    </div>
+  </div>
+</div>
+<!-- Import Đối tác từ Excel -->
+<div class="modal-overlay" id="modal-importDoiTac">
+  <div class="modal" style="width:860px;max-width:97vw;">
+    <div class="modal-header"><h3>📥 Import Đối tác từ Excel</h3><button class="modal-close" onclick="closeModal('importDoiTac')">✕</button></div>
+    <div class="modal-body">
+      <div style="background:var(--ocean-50);border:1px solid var(--ocean-100);border-radius:8px;padding:12px 16px;margin-bottom:14px;font-size:13px;">
+        <b>📋 Cột Excel yêu cầu (hàng 1 là tiêu đề):</b>
+        <code style="margin-left:8px;">Loại hình ĐV · Tên đơn vị · Họ tên* · Chức vụ · SĐT · Email</code>
+      </div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>Chọn file Excel (.xlsx)</label>
+        <input type="file" id="import-file-input" accept=".xlsx,.xls" onchange="handleImportFile(this)" style="padding:6px;">
+      </div>
+      <div style="margin-bottom:10px;" id="import-summary"></div>
+      <div class="table-wrap" style="max-height:300px;overflow-y:auto;">
+        <table>
+          <thead><tr><th>#</th><th>Trạng thái</th><th>Họ tên</th><th>Loại hình ĐV</th><th>Tên đơn vị</th><th>Chức vụ</th><th>SĐT</th><th>Email</th></tr></thead>
+          <tbody id="import-preview-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('importDoiTac')">Hủy</button>
+      <button class="btn btn-primary" id="import-btn-confirm" onclick="confirmImportDoiTac()" style="display:none;">✅ Xác nhận import</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Người dùng -->
+<div class="modal-overlay" id="modal-addNguoiDung">
+  <div class="modal" style="width:760px">
+    <div class="modal-header"><h3>👥 Thêm Người dùng</h3><button class="modal-close" onclick="closeModal('addNguoiDung')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Tài khoản *</label><input id="nd-tk" placeholder="username"></div>
+        <div class="form-group"><label>Họ tên *</label><input id="nd-hoten" placeholder="Nguyễn Văn A"></div>
+        <div class="form-group"><label>Mật khẩu *</label><input id="nd-mk" type="password" placeholder="••••••"></div>
+        <div class="form-group"><label>Vai trò</label>
+          <select id="nd-vaitro"><option>Admin</option><option>Cán bộ</option><option>Xem báo cáo</option></select>
+        </div>
+
+        <div class="form-group"><label>Trạng thái</label>
+          <select id="nd-tt"><option>Hoạt động</option><option>Ngừng hoạt động</option></select>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;padding:14px;border:1px solid var(--gray-300);border-radius:12px;background:var(--ocean-50);">
+        <div style="font-weight:700;color:var(--ocean-900);margin-bottom:10px;">Thông tin cá nhân</div>
+        <div class="form-row">
+          <div class="form-group"><label>Chức vụ</label><input id="nd-profile-chucvu" placeholder="Trưởng phòng, Giám đốc..."></div>
+          <div class="form-group"><label>SĐT</label><input id="nd-profile-sdt" placeholder="0912..."></div>
+          <div class="form-group"><label>Email</label><input id="nd-profile-email" placeholder="ten@donvi.vn"></div>
+          <div class="form-group"><label>Đơn vị</label><input id="nd-profile-donvi" placeholder="Văn phòng UBND"></div>
+          <div class="form-group"><label>Địa điểm</label><input id="nd-profile-diadiem" placeholder="Khu vực / địa chỉ làm việc"></div>
+          <div class="form-group full"><label>Ghi chú</label><textarea id="nd-profile-ghichu" placeholder="Ghi chú thêm..."></textarea></div>
+          <div class="form-group full">
+            <label>Ảnh đại diện</label>
+            <input type="file" id="nd-avatar-file" accept="image/*">
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('addNguoiDung')">Hủy</button>
+      <button class="btn btn-primary" onclick="saveNguoiDung()">💾 Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add danh mục modals (simple) -->
+<div class="modal-overlay" id="modal-addCQBH">
+  <div class="modal" style="width:400px">
+    <div class="modal-header"><h3>Thêm Đơn vị</h3><button class="modal-close" onclick="closeModal('addCQBH')">✕</button></div>
+    <div class="modal-body"><div class="form-group"><label>Tên đơn vị *</label><input id="cqbh-ten" placeholder="UBND xã..."></div></div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('addCQBH')">Hủy</button><button class="btn btn-primary" onclick="saveDM('cqbh')">💾 Lưu</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-addLV">
+  <div class="modal" style="width:400px">
+    <div class="modal-header"><h3>Thêm Lĩnh vực</h3><button class="modal-close" onclick="closeModal('addLV')">✕</button></div>
+    <div class="modal-body"><div class="form-group"><label>Tên lĩnh vực *</label><input id="lv-ten" placeholder="Giáo dục..."></div></div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('addLV')">Hủy</button><button class="btn btn-primary" onclick="saveDM('lv')">💾 Lưu</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-addDV">
+  <div class="modal" style="width:400px">
+    <div class="modal-header"><h3>Thêm Đơn vị nội bộ</h3><button class="modal-close" onclick="closeModal('addDV')">✕</button></div>
+    <div class="modal-body"><div class="form-group"><label>Tên đơn vị *</label><input id="dv-ten" placeholder="Văn phòng UBND..."></div></div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('addDV')">Hủy</button><button class="btn btn-primary" onclick="saveDM('dv')">💾 Lưu</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-addDVN">
+  <div class="modal" style="width:480px">
+    <div class="modal-header"><h3>🏢 Thêm Đơn vị</h3><button class="modal-close" onclick="closeModal('addDVN')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group full"><label>Tên đơn vị *</label><input id="dvn-ten" placeholder="VD: UBND xã, Trường THCS Nguyễn Du..."></div>
+        <div class="form-group full"><label>Loại hình ĐV</label><select id="dvn-loaihinh"></select></div>
+        <div class="form-group full"><label>Địa chỉ</label><input id="dvn-diachi" placeholder="Số nhà, đường, phường/xã..."></div>
+        <div class="form-group full"><label>Địa phương</label><input id="dvn-diaphuong" placeholder="VD: Quận 1, TP.HCM / Huyện Bình Chánh..."></div>
+        <div class="form-group full"><label>Trước/Sau sáp nhập</label><select id="dvn-sapnhap"><option>Sau sáp nhập</option><option>Cũ - Trước sáp nhập</option></select></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('addDVN')">Hủy</button><button class="btn btn-primary" onclick="saveDM('unit')">💾 Lưu</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-importCQBH">
+  <div class="modal" style="width:900px;max-width:97vw;">
+    <div class="modal-header"><h3>📥 Import Đơn vị từ Excel</h3><button class="modal-close" onclick="closeModal('importCQBH')">✕</button></div>
+    <div class="modal-body">
+      <div style="background:var(--ocean-50);border:1px solid var(--ocean-100);border-radius:8px;padding:12px 16px;margin-bottom:14px;font-size:13px;">
+        <b>📋 Cột Excel yêu cầu (hàng 1 là tiêu đề):</b>
+        <code style="margin-left:8px;">Mã số / Mã · Tên đơn vị* · Loại hình ĐV · Địa chỉ · Địa phương · Trước/Sau sáp nhập</code>
+      </div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>Chọn file Excel (.xlsx)</label>
+        <input type="file" id="import-cqbh-file" accept=".xlsx,.xls" onchange="handleImportUnitCQBHFile(this)" style="padding:6px;">
+      </div>
+      <div style="margin-bottom:10px;" id="import-cqbh-summary"></div>
+      <div class="table-wrap" style="max-height:320px;overflow-y:auto;">
+        <table>
+          <thead><tr><th style="width:36px;"><input type="checkbox" id="import-cqbh-checkall" onchange="toggleImportCQBHAll(this.checked)" title="Chọn tất cả"></th><th>#</th><th>Trạng thái</th><th>Mã số</th><th>Tên đơn vị</th><th>Loại hình ĐV</th><th>Địa chỉ</th><th>Địa phương</th><th>Sáp nhập</th></tr></thead>
+          <tbody id="import-cqbh-preview-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('importCQBH')">Hủy</button>
+      <button class="btn btn-primary" id="import-cqbh-confirm" onclick="confirmImportUnitCQBH()" style="display:none;">✅ Xác nhận import</button>
+    </div>
+  </div>
+</div>
+<!-- View detail modal -->
+<div class="modal-overlay" id="modal-detail">
+  <div class="modal">
+    <div class="modal-header"><h3 id="detail-title">Chi tiết</h3><button class="modal-close" onclick="closeModal('detail')">✕</button></div>
+    <div class="modal-body" id="detail-body"></div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('detail')">Đóng</button></div>
+  </div>
+</div>
+
+<!-- ════ EDIT MODALS ════ -->
+<!-- Edit VB Đến -->
+<div class="modal-overlay" id="modal-editVBDen">
+  <div class="modal">
+    <div class="modal-header"><h3>✏️ Chỉnh sửa Văn bản đến</h3><button class="modal-close" onclick="closeModal('editVBDen')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-vbden-id">
+      <div class="form-row">
+        <div class="form-group"><label>Số/Ký hiệu *</label><input id="edit-vbden-soky"></div>
+        <div class="form-group"><label>Ngày đến *</label><input id="edit-vbden-ngay" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
+        <div class="form-group"><label>Ngày ký</label><input id="edit-vbden-ngayky" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
+        <div class="form-group"><label>Đơn vị</label><select id="edit-vbden-cqbh"></select></div>
+        <div class="form-group"><label>Người gửi</label><input id="edit-vbden-nguoigui" placeholder="Nguyễn Văn A"></div>
+        <div class="form-group"><label>Lĩnh vực</label><select id="edit-vbden-linhvuc"></select></div>
+        <div class="form-group full"><label>Trích yếu *</label><textarea id="edit-vbden-trichyeu"></textarea></div>
+        <div class="form-group"><label>Hạn xử lý</label><input id="edit-vbden-han" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
+        <div class="form-group"><label>Tình trạng hạn</label>
+          <select id="edit-vbden-tinhtranghan">
+            <option>Đúng hạn</option><option>Sắp hết hạn</option><option>Quá hạn</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>📎 Đính kèm file</label>
+          <input type="file" id="edit-vbden-file" accept=".pdf,.doc,.docx" multiple style="padding:6px;border:1px dashed var(--gray-300);border-radius:8px;background:#fafafa;" onchange="previewVBDenFiles(this,'edit-vbden-file-link-preview')">
+        </div>
+        <div class="form-group full">
+          <label>Link (rút gọn)</label>
+          <div id="edit-vbden-file-link-preview" class="vbden-link-box"><span class="vbden-link-muted">Chưa có tệp đính kèm</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('editVBDen')">Hủy</button>
+      <button class="btn btn-primary" onclick="updateVBDen()">💾 Cập nhật</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit VB Đi -->
+<div class="modal-overlay" id="modal-editVBDi">
+  <div class="modal" style="width:680px;max-width:95vw;">
+    <div class="modal-header"><h3>✏️ Chỉnh sửa Văn bản đi</h3><button class="modal-close" onclick="closeModal('editVBDi')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-vbdi-id">
+      <div class="form-row">
+        <div class="form-group"><label>Số/Ký hiệu *</label><input id="edit-vbdi-soky"></div>
+        <div class="form-group"><label>Ngày soạn *</label><input id="edit-vbdi-ngay" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
+        <div class="form-group full"><label>Trích yếu *</label><textarea id="edit-vbdi-trichyeu" style="min-height:80px;"></textarea></div>
+        <div class="form-group"><label>Người ký</label><select id="edit-vbdi-nguoiky"></select></div>
+        <div class="form-group"><label>Trạng thái</label>
+          <select id="edit-vbdi-trangthai">
+            <option>Dự thảo</option><option>Chờ góp ý</option><option>Chờ ký</option><option>Đã ký</option><option>Đã phát hành</option><option>Đã gửi</option><option>Thu hồi</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Hạn phát hành</label><input id="edit-vbdi-han" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
+        <div class="form-group full"><label>VB đến liên quan</label><select id="edit-vbdi-vbden-lq"></select></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('editVBDi')">Hủy</button>
+      <button class="btn btn-primary" onclick="updateVBDi()">💾 Cập nhật</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Công việc -->
+<div class="modal-overlay" id="modal-editCV">
+  <div class="modal" style="width:700px">
+    <div class="modal-header"><h3>✏️ Chỉnh sửa Công việc</h3><button class="modal-close" onclick="closeModal('editCV')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-cv-id">
+      <div class="form-row">
+        <div class="form-group full"><label>Đầu việc *</label><input id="edit-cv-tieude"></div>
+        <div class="form-group full">
+          <label>Lĩnh vực</label>
+          <div class="tag-container" id="edit-cv-linhvuc-tags"></div>
+          <div class="tag-add-row">
+            <select id="edit-cv-linhvuc-sel"><option value="">-- Chọn lĩnh vực --</option></select>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="addCVTag('edit-cv')">➕ Thêm</button>
+          </div>
+          <div class="tag-add-row cv-field-manual" style="margin-top:8px;">
+            <input type="text" id="edit-cv-linhvuc-manual" placeholder="Nhập lĩnh vực mới...">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="addCVTagManual('edit-cv')">＋ Thêm mới</button>
+          </div>
+          <input type="hidden" id="edit-cv-linhvuc">
+        </div>
+        <div class="form-group"><label>Đối tác cần liên hệ/ Trao đổi</label><select id="edit-cv-nth" onchange="autofillCVDonvi('edit-cv')"></select></div>
+        <div class="form-group"><label>Đơn vị</label><select id="edit-cv-donvi"></select></div>
+        <div class="form-group full"><label>Tên chương trình phối hợp</label><input id="edit-cv-chuongtrinh" placeholder="Tên chương trình..."></div>
+        <div class="form-group"><label>Ngày bắt đầu</label><input id="edit-cv-ngaybd" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
+        <div class="form-group"><label>Hạn hoàn thành *</label><input id="edit-cv-han" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
+        <div class="form-group"><label>Trạng thái</label>
+          <select id="edit-cv-trangthai">
+            <option>Chưa bắt đầu</option><option>Đang thực hiện</option><option>Hoàn thành</option><option>Quá hạn</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Tiến độ (%)</label><input id="edit-cv-tiendo" type="number" min="0" max="100" placeholder="0-100"></div>
+        <div class="form-group full"><label>Công việc đã hoàn thành</label><textarea id="edit-cv-dahoanthanh"></textarea></div>
+        <div class="form-group full"><label>Công việc cần tiếp tục thực hiện</label><textarea id="edit-cv-cantieptuc"></textarea></div>
+        <div class="form-group full"><label>Các văn bản đã có</label><textarea id="edit-cv-vanban"></textarea></div>
+        <div class="form-group full"><label>Ghi chú</label><textarea id="edit-cv-ghichu"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('editCV')">Hủy</button>
+      <button class="btn btn-primary" onclick="updateCV()">💾 Cập nhật</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Đối tác -->
+<div class="modal-overlay" id="modal-editCanBo">
+  <div class="modal">
+    <div class="modal-header"><h3>✏️ Chỉnh sửa Đối tác</h3><button class="modal-close" onclick="closeModal('editCanBo')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-cb-id">
+      <div class="form-row">
+        <div class="form-group"><label>Loại hình ĐV *</label>
+          <select id="edit-cb-loai" onchange="updateCBDonviOptions('edit-cb-donvi','edit-cb-loai');syncDoiTacFields('edit')">
+            <option value="">-- Chọn loại hình --</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Tên đơn vị</label><select id="edit-cb-donvi" onchange="syncDoiTacFields('edit')"></select></div>
+        <div class="form-group full"><label>Địa chỉ</label><input id="edit-cb-diachi" placeholder="Số nhà, đường, phường/xã..."></div>
+        <div class="form-group"><label>Họ tên *</label><input id="edit-cb-hoten"></div>
+        <div class="form-group"><label>Chức vụ</label><input id="edit-cb-chucvu"></div>
+        <div class="form-group"><label>SĐT</label><input id="edit-cb-sdt"></div>
+        <div class="form-group full"><label>Email</label><input id="edit-cb-email"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('editCanBo')">Hủy</button>
+      <button class="btn btn-primary" onclick="updateCanBo()">💾 Cập nhật</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Edit Người dùng -->
+<div class="modal-overlay" id="modal-editNguoiDung">
+  <div class="modal" style="width:760px">
+    <div class="modal-header"><h3 id="edit-nd-title">✏️ Chỉnh sửa Người dùng</h3><button class="modal-close" onclick="closeModal('editNguoiDung')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-nd-id">
+      <div class="form-row">
+        <div class="form-group"><label>Tài khoản</label><input id="edit-nd-tk" disabled style="background:var(--gray-100)"></div>
+        <div class="form-group"><label>Họ tên *</label><input id="edit-nd-hoten"></div>
+        <div class="form-group"><label>Vai trò</label>
+          <select id="edit-nd-vaitro"><option>Admin</option><option>Cán bộ</option><option>Xem báo cáo</option></select>
+        </div>
+
+        <div class="form-group"><label>Trạng thái</label>
+          <select id="edit-nd-tt"><option>Hoạt động</option><option>Ngừng hoạt động</option></select>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;padding:14px;border:1px solid var(--gray-300);border-radius:12px;background:var(--ocean-50);">
+        <div style="font-weight:700;color:var(--ocean-900);margin-bottom:10px;">Thông tin cá nhân</div>
+        <div class="form-row">
+          <div class="form-group"><label>Chức vụ</label><input id="edit-nd-profile-chucvu" placeholder="Trưởng phòng, Giám đốc..."></div>
+          <div class="form-group"><label>SĐT</label><input id="edit-nd-profile-sdt" placeholder="0912..."></div>
+          <div class="form-group"><label>Email</label><input id="edit-nd-profile-email" placeholder="ten@donvi.vn"></div>
+          <div class="form-group"><label>Đơn vị</label><input id="edit-nd-profile-donvi" placeholder="Văn phòng UBND"></div>
+          <div class="form-group"><label>Địa điểm</label><input id="edit-nd-profile-diadiem" placeholder="Khu vực / địa chỉ làm việc"></div>
+          <div class="form-group full"><label>Ghi chú</label><textarea id="edit-nd-profile-ghichu" placeholder="Ghi chú thêm..."></textarea></div>
+          <div class="form-group full">
+            <label>Ảnh đại diện</label>
+            <input type="file" id="edit-nd-avatar-file" accept="image/*">
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('editNguoiDung')">Hủy</button>
+      <button class="btn btn-primary" onclick="updateNguoiDung()">💾 Cập nhật</button>
+    </div>
+  </div>
+</div>
+
+<!-- Đổi mật khẩu -->
+<div class="modal-overlay" id="modal-doiMK">
+  <div class="modal" style="width:420px">
+    <div class="modal-header"><h3>🔑 Đổi mật khẩu</h3><button class="modal-close" onclick="closeModal('doiMK')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="doiMK-id">
+      <div class="form-group" style="margin-bottom:14px"><label>Mật khẩu mới *</label><input id="doiMK-mk1" type="password" placeholder="Nhập mật khẩu mới..."></div>
+      <div class="form-group"><label>Xác nhận mật khẩu *</label><input id="doiMK-mk2" type="password" placeholder="Nhập lại mật khẩu..."></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('doiMK')">Hủy</button>
+      <button class="btn btn-primary" onclick="saveDoiMK()">💾 Lưu mật khẩu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Danh mục -->
+<div class="modal-overlay" id="modal-editDM">
+  <div class="modal" style="width:520px">
+    <div class="modal-header"><h3>✏️ Chỉnh sửa danh mục</h3><button class="modal-close" onclick="closeModal('editDM')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="editDM-type">
+      <input type="hidden" id="editDM-id">
+      <div class="form-group" id="editDM-maso-group" style="margin-bottom:12px;"><label>Mã số</label><input id="editDM-maso" placeholder="VD: LH001, CQ002..." style="font-family:monospace;"></div>
+      <div class="form-group" style="margin-bottom:12px;"><label id="editDM-label">Tên *</label><input id="editDM-ten" placeholder="Nhập tên..."></div>
+      <div class="form-group" id="editDM-loaihinh-group" style="display:none;margin-bottom:12px;"><label>Loại hình ĐV</label><select id="editDM-loaihinh"></select></div>
+      <div class="form-group" id="editDM-diachi-group" style="margin-bottom:12px;"><label>Địa chỉ</label><input id="editDM-diachi" placeholder="Số nhà, đường, phường/xã..."></div>
+      <div class="form-group" id="editDM-sapnhap-group" style="margin-bottom:12px;"><label>Trước/Sau sáp nhập</label><select id="editDM-sapnhap"><option>Sau sáp nhập</option><option>Cũ - Trước sáp nhập</option></select></div>
+      <div class="form-group" id="editDM-diaphuong-group" style="display:none;"><label>Địa phương</label><input id="editDM-diaphuong" placeholder="VD: Quận 1, TP.HCM..."></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('editDM')">Hủy</button>
+      <button class="btn btn-primary" onclick="updateDM()">💾 Cập nhật</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Tình trạng xử lý VB Đến -->
+<div class="modal-overlay" id="modal-xulyTag">
+  <div class="modal" style="width:460px">
+    <div class="modal-header"><h3>🏷️ Tình trạng xử lý</h3><button class="modal-close" onclick="closeModal('xulyTag')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="xuly-vbden-id">
+      <div style="margin-bottom:14px;">
+        <div style="font-size:12px;font-weight:600;color:var(--gray-500);margin-bottom:8px;">THẺ HIỆN TẠI</div>
+        <div id="xuly-current-tags" style="display:flex;flex-wrap:wrap;gap:6px;min-height:32px;padding:6px;background:var(--gray-100);border-radius:8px;"></div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <div style="font-size:12px;font-weight:600;color:var(--gray-500);margin-bottom:8px;">CHỌN THẺ CÓ SẴN</div>
+        <div id="xuly-preset-tags" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input id="xuly-custom-input" placeholder="Tạo thẻ mới..." style="flex:1;padding:8px 12px;border:1px solid var(--gray-300);border-radius:8px;font-size:13px;outline:none;" onkeydown="if(event.key==='Enter')addXulyCustomTag()">
+        <button class="btn btn-primary btn-sm" onclick="addXulyCustomTag()">➕ Thêm thẻ</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('xulyTag')">Hủy</button>
+      <button class="btn btn-primary" onclick="saveXulyTags()">💾 Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm delete modal -->
+<div class="modal-overlay" id="modal-confirmDelete">
+  <div class="confirm-modal">
+    <div class="confirm-icon">🗑️</div>
+    <h3>Xác nhận xóa</h3>
+    <p id="confirmDeleteMsg">Bạn có chắc chắn muốn xóa bản ghi này không? Hành động không thể hoàn tác.</p>
+    <div class="confirm-btns">
+      <button class="btn btn-secondary" onclick="closeModal('confirmDelete')">Hủy bỏ</button>
+      <button class="btn btn-danger" id="confirmDeleteBtn">🗑 Xóa</button>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- ════ UPLOAD VĂN BẢN LÊN DRIVE ════ -->
+<div class="modal-overlay" id="modal-uploadDrive">
+  <div class="modal" style="width:580px">
+    <div class="modal-header">
+      <h3>☁️ Tải văn bản lên Google Drive</h3>
+      <button class="modal-close" onclick="closeModal('uploadDrive')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:var(--ocean-50);border:1px solid var(--ocean-100);border-radius:10px;padding:14px 16px;margin-bottom:16px;font-size:13px;color:var(--ocean-800);">
+        <b>📌 Hướng dẫn:</b> Nhập Folder ID của thư mục Google Drive nơi lưu app. File sẽ được tải lên bằng Google Drive API (cần OAuth2 token hoặc Service Account). Nếu chưa cấu hình API, sử dụng nút <b>Mở Drive</b> để tải thủ công.
+      </div>
+      <div class="form-row" style="margin-bottom:12px;">
+        <div class="form-group full">
+          <label>Google Drive Folder ID</label>
+          <input id="drive-folder-id" placeholder="VD: 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs" style="font-family:monospace;font-size:12px;">
+          <span style="font-size:11px;color:var(--gray-500);margin-top:3px;">Lấy từ URL Drive: drive.google.com/drive/folders/<b>[FOLDER_ID]</b></span>
+        </div>
+      </div>
+      <div class="upload-zone" id="driveUploadZone" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="handleDriveDrop(event)">
+        <input type="file" id="drive-file-input" multiple accept=".pdf,.doc,.docx,.xlsx,.xls,.pptx,.txt,.png,.jpg,.jpeg" onchange="handleDriveFiles(this.files)">
+        <div class="uz-icon">📂</div>
+        <div class="uz-text">Kéo thả file vào đây hoặc click để chọn</div>
+        <div class="uz-sub">Hỗ trợ: PDF, Word, Excel, PowerPoint, ảnh (tối đa 25MB/file)</div>
+      </div>
+      <div class="upload-queue" id="drive-upload-queue"></div>
+      <div class="upload-summary" id="drive-upload-summary">
+        <span>✅</span><span id="drive-upload-summary-text"></span>
+      </div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between;">
+      <button class="btn btn-secondary" onclick="openDriveFolder()">🔗 Mở Google Drive</button>
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-secondary" onclick="closeModal('uploadDrive')">Đóng</button>
+        <button class="btn btn-primary" id="btn-drive-upload" onclick="uploadToDrive()">☁️ Tải lên Drive</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Import Đơn vị ngoài từ Excel -->
+<div class="modal-overlay" id="modal-importDVN">
+  <div class="modal" style="width:820px;max-width:97vw;">
+    <div class="modal-header"><h3>📥 Import Đơn vị ngoài từ Excel</h3><button class="modal-close" onclick="closeModal('importDVN')">✕</button></div>
+    <div class="modal-body">
+      <div style="background:var(--ocean-50);border:1px solid var(--ocean-100);border-radius:8px;padding:12px 16px;margin-bottom:14px;font-size:13px;">
+        <b>📋 Cột Excel yêu cầu (hàng 1 là tiêu đề):</b>
+        <code style="margin-left:8px;">Mã · Tên đơn vị* · Địa phương</code>
+      </div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>Chọn file Excel (.xlsx)</label>
+        <input type="file" id="dvn-import-file" accept=".xlsx,.xls" onchange="handleDVNImportFile(this)" style="padding:6px;">
+      </div>
+      <div style="margin-bottom:10px;" id="dvn-import-summary"></div>
+      <div class="table-wrap" style="max-height:300px;overflow-y:auto;">
+        <table>
+          <thead><tr><th>#</th><th>Trạng thái</th><th>Mã</th><th>Tên đơn vị</th><th>Địa phương</th></tr></thead>
+          <tbody id="dvn-import-preview"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('importDVN')">Hủy</button>
+      <button class="btn btn-primary" id="dvn-import-confirm-btn" onclick="confirmImportDVN()" style="display:none;">✅ Xác nhận import</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<?!= include('javascript'); ?>
+</body>
+</html>
